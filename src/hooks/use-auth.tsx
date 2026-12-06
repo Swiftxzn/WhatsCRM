@@ -203,12 +203,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         const error = result.error;
+        // Log bruto para debug
+        console.error("[AuthProvider] fetchProfile error (raw):", error);
+        console.error("[AuthProvider] fetchProfile error (JSON):", JSON.stringify(error, null, 2));
+
+        // Log estruturado com fallback seguro
         console.error("[AuthProvider] fetchProfile error:", {
-          message: error.message,
-          details: error.details,
-          hint: error.hint,
-          code: error.code,
+          message: error?.message ?? "unknown",
+          details: error?.details ?? "unknown",
+          hint: error?.hint ?? "unknown",
+          code: error?.code ?? "unknown",
+          name: error?.name ?? "unknown",
+          cause: error?.cause ?? "unknown",
         });
+
         // One hiccup here used to lock the session read-only for good:
         // the profile stayed null, so every `useCan` gate answered
         // false and no page offered a way to recover (issue #471).
@@ -218,7 +226,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           continue;
         }
         lastFetchedUserIdRef.current = null;
-        setStatusDetail(error.message);
+        setStatusDetail(error?.message ?? "profile fetch failed");
         return;
       }
 
@@ -235,8 +243,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // account name lookup itself can't.
         let accountRow: AccountSummary | null = null;
         if (data.account_id) {
-          const { data: account, error: accountErr } = await supabase
-            .from("accounts")
+          const { data: account, error: accountErr } = await (supabase
+            .from("accounts") as any)
             // default_currency added in migration 021; narrowed to the
             // USD fallback below for older schemas where it reads null.
             .select("id, name, default_currency")
